@@ -246,6 +246,11 @@ function toRgb(color: [number, number, number], targetLuminance: number): string
   return `rgb(${Math.round(r * scale)}, ${Math.round(g * scale)}, ${Math.round(b * scale)})`;
 }
 
+function lighten(color: [number, number, number], amount: number): string {
+  const [r, g, b] = color;
+  return `rgb(${Math.round(r + (255 - r) * amount)}, ${Math.round(g + (255 - g) * amount)}, ${Math.round(b + (255 - b) * amount)})`;
+}
+
 /** Sample the cover on a small canvas to find its majority color (Deezer CDN allows CORS). */
 function dominantColor(url: string): Promise<[number, number, number] | null> {
   return new Promise((resolve) => {
@@ -294,13 +299,13 @@ watch(activeTrack, async (item) => {
   const fallback: [number, number, number] = [47, 95, 74];
   if (!item) {
     titleColor.value = toRgb(fallback, 0.18);
-    visualizerColor.value = toRgb(fallback, 0.36);
+    visualizerColor.value = lighten(fallback, 0.55);
     return;
   }
   const dominant = (await dominantColor(coverFor(item.track))) ?? fallback;
   if (requestId !== colorRequest) return;
   titleColor.value = toRgb(dominant, 0.18);
-  visualizerColor.value = toRgb(dominant, 0.36);
+  visualizerColor.value = lighten(dominant, 0.55);
 }, { immediate: true });
 
 function shuffled<T>(items: T[]): T[] {
@@ -601,11 +606,23 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     class="cover-btn"
-                    :class="{ playing: activeTrackId === item.track.id && isPlaying }"
+                    :class="{
+                      active: activeTrackId === item.track.id,
+                      playing: activeTrackId === item.track.id && isPlaying,
+                    }"
                     :aria-label="`Play preview of ${item.track.title}`"
                     @click="selectCover(item.track)"
                   >
                     <img crossorigin="anonymous" :src="coverFor(item.track)" :alt="item.track.album.title" width="250" height="250" />
+                    <span
+                      v-if="activeTrackId === item.track.id"
+                      class="cover-visualizer"
+                      :class="{ playing: isPlaying }"
+                      :style="{ color: visualizerColor }"
+                      aria-hidden="true"
+                    >
+                      <span v-for="bar in 5" :key="bar" class="bar" :style="{ animationDelay: `${bar * 90}ms` }"></span>
+                    </span>
                   </button>
                 </div>
               </div>
@@ -614,14 +631,6 @@ onBeforeUnmount(() => {
             <div class="now-playing-wrap">
               <Transition name="info" mode="out-in">
                 <div v-if="activeTrack" :key="activeTrack.track.id" class="now-playing">
-                  <div
-                    class="visualizer"
-                    :class="{ playing: isPlaying }"
-                    :style="{ color: visualizerColor }"
-                    aria-hidden="true"
-                  >
-                    <span v-for="bar in 5" :key="bar" class="bar" :style="{ animationDelay: `${bar * 90}ms` }"></span>
-                  </div>
                   <div class="np-title" :style="{ color: titleColor }">{{ activeTrack.track.title }}</div>
                   <div class="np-line">{{ activeTrack.track.artist.name }}</div>
                   <div class="np-line">{{ activeTrack.track.album.title }}</div>
