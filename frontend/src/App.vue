@@ -585,6 +585,16 @@ onBeforeUnmount(() => {
             <p v-if="recommendError" class="error">{{ recommendError }}</p>
             <p v-if="audioError" class="error">{{ audioError }}</p>
 
+            <div class="bottom-row">
+              <button type="button" class="next-btn" :disabled="loading" @click="nextRecommendations">
+                <span>Next</span>
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m13 6 6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+
             <Transition name="covers" mode="out-in">
               <div :key="displayKey" class="cover-grid">
                 <div v-for="item in displayTracks" :key="item.track.id" class="cover-tile">
@@ -621,15 +631,6 @@ onBeforeUnmount(() => {
               </Transition>
             </div>
 
-            <div class="bottom-row">
-              <button type="button" class="next-btn" :disabled="loading" @click="nextRecommendations">
-                <span>Next</span>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M5 12h14" />
-                  <path d="m13 6 6 6-6 6" />
-                </svg>
-              </button>
-            </div>
           </div>
         </div>
       </section>

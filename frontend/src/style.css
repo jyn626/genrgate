@@ -168,7 +168,8 @@ input:focus, select:focus, button:focus-visible {
   border-color: var(--accent);
 }
 .btn {
-  padding: 9px 12px;
+  padding: 5px 9px;
+  font-size: 12px;
   border: 1px solid #4c4c4c;
   border-top-color: #707070;
   border-bottom-color: #111111;
@@ -191,7 +192,7 @@ input:focus, select:focus, button:focus-visible {
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
 }
 .btn:disabled { opacity: 0.6; cursor: default; }
-.btn.small { padding: 5px 8px; font-size: 12px; }
+.btn.small { padding: 3px 6px; font-size: 11px; }
 .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .list-row {
   display: flex; justify-content: space-between; gap: 12px; align-items: start;
@@ -225,7 +226,7 @@ pre { white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; font-size:
   padding: 4px 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
 }
 .suggestions .list-row { padding: 8px 0; font-size: 14px; }
-.section-head select { width: auto; min-width: 130px; padding: 7px 9px; }
+.section-head select { width: auto; min-width: 108px; padding: 5px 8px; font-size: 12px; }
 .cover-grid {
   display: grid;
   grid-template-columns: repeat(2, 250px);
@@ -305,10 +306,11 @@ pre { white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; font-size:
 }
 .np-line { margin: 0; color: var(--text); font-size: 14px; }
 .np-note { max-width: 440px; margin-top: 6px; font-size: 13px; color: var(--text); }
-.bottom-row { display: flex; justify-content: center; margin-top: auto; padding-top: 18px; }
+.bottom-row { display: flex; justify-content: center; margin-bottom: 10px; }
 .next-btn {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 10px 24px;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px;
+  font-size: 12px;
   border: 1px solid #4c4c4c;
   border-top-color: #707070;
   border-bottom-color: #111111;
@@ -316,7 +318,7 @@ pre { white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; font-size:
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 18%),
     linear-gradient(180deg, #3f3f3f 0%, #191919 38%, #0a0a0a 49%, #292929 51%, #141414 82%, #2b2b2b 100%);
-  color: #f2f2f2; font-size: 14px; font-weight: 500;
+  color: #f2f2f2; font-weight: 500;
   text-shadow: 0 -1px 0 #000000, 0 1px 0 rgba(255, 255, 255, 0.18);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
