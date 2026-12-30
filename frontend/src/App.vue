@@ -335,6 +335,7 @@ async function fetchTracks(excludeSeen: boolean) {
       limit: 30,
       weights: randomWeights(),
     });
+    profile.value = result.profile;
 
     const uniquePool = [
       ...new Map(
@@ -372,6 +373,7 @@ async function submit() {
   try {
     const created = await createTasteProfile({ artists: selectedArtists.value.map((artist) => artist.id) });
     profileId.value = created.profileId;
+    profile.value = created.profile;
     seenTrackIds.clear();
     stage.value = 'recommendations';
     await fetchTracks(false);
@@ -385,6 +387,7 @@ async function submit() {
 function resetForm() {
   stopPreview();
   profileId.value = null;
+  profile.value = null;
   displayTracks.value = [];
   activeTrackId.value = null;
   recommendError.value = null;
@@ -540,54 +543,94 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <p v-if="loading" class="status">Loading recommendations...</p>
-        <p v-if="recommendError" class="error">{{ recommendError }}</p>
-        <p v-if="audioError" class="error">{{ audioError }}</p>
+        <div class="recommendations-content">
+          <aside class="taste-notes">
+            <h3>Notes on your taste</h3>
+            <p v-if="!profile" class="meta">Reading your profile...</p>
+            <template v-else>
+              <p v-for="(paragraph, index) in tasteParagraphs" :key="index" class="note-p">{{ paragraph }}</p>
 
-        <Transition name="covers" mode="out-in">
-          <div :key="displayKey" class="cover-grid">
-            <div v-for="item in displayTracks" :key="item.track.id" class="cover-tile">
-              <button
-                type="button"
-                class="cover-btn"
-                :class="{ playing: activeTrackId === item.track.id && isPlaying }"
-                :aria-label="`Play preview of ${item.track.title}`"
-                @click="selectCover(item.track)"
-              >
-                <img crossorigin="anonymous" :src="coverFor(item.track)" :alt="item.track.album.title" width="250" height="250" />
+              <h4>Preferred genres</h4>
+              <ul v-if="genreBreakdown.length" class="note-list">
+                <li v-for="genre in genreBreakdown" :key="genre.name">
+                  <span>{{ genre.name }}</span>
+                  <span class="meta">{{ genre.percent }}%</span>
+                </li>
+              </ul>
+              <p v-else class="note-p">No album genre metadata was available for your picks.</p>
+
+              <h4>Eras in your library</h4>
+              <ul v-if="eraBreakdown.length" class="note-list">
+                <li v-for="era in eraBreakdown" :key="era.decade">
+                  <span>{{ era.decade }}</span>
+                  <span class="meta">{{ era.percent }}%</span>
+                </li>
+              </ul>
+              <p v-else class="note-p">Release dates were not available for these artists.</p>
+
+              <h4>How this is put together</h4>
+              <p class="note-p">
+                Connections come from Deezer related artists, artist radio, album-verified genres, and release
+                attributes. Each recommendation is scored for taste similarity, connection strength, and fit with
+                the selected mode, then spread out so the four covers are not all from one narrow corner.
+              </p>
+              <ul v-if="profile.limitations.length" class="note-list note-limitations">
+                <li v-for="(item, i) in profile.limitations" :key="i">{{ item }}</li>
+              </ul>
+            </template>
+          </aside>
+
+          <div class="songs-column">
+            <p v-if="loading" class="status">Loading recommendations...</p>
+            <p v-if="recommendError" class="error">{{ recommendError }}</p>
+            <p v-if="audioError" class="error">{{ audioError }}</p>
+
+            <Transition name="covers" mode="out-in">
+              <div :key="displayKey" class="cover-grid">
+                <div v-for="item in displayTracks" :key="item.track.id" class="cover-tile">
+                  <button
+                    type="button"
+                    class="cover-btn"
+                    :class="{ playing: activeTrackId === item.track.id && isPlaying }"
+                    :aria-label="`Play preview of ${item.track.title}`"
+                    @click="selectCover(item.track)"
+                  >
+                    <img crossorigin="anonymous" :src="coverFor(item.track)" :alt="item.track.album.title" width="250" height="250" />
+                  </button>
+                </div>
+              </div>
+            </Transition>
+
+            <div class="now-playing-wrap">
+              <Transition name="info" mode="out-in">
+                <div v-if="activeTrack" :key="activeTrack.track.id" class="now-playing">
+                  <div
+                    class="visualizer"
+                    :class="{ playing: isPlaying }"
+                    :style="{ color: visualizerColor }"
+                    aria-hidden="true"
+                  >
+                    <span v-for="bar in 5" :key="bar" class="bar" :style="{ animationDelay: `${bar * 90}ms` }"></span>
+                  </div>
+                  <div class="np-title" :style="{ color: titleColor }">{{ activeTrack.track.title }}</div>
+                  <div class="np-line">{{ activeTrack.track.artist.name }}</div>
+                  <div class="np-line">{{ activeTrack.track.album.title }}</div>
+                  <p class="np-line np-note">{{ activeTrack.note }}</p>
+                </div>
+                <p v-else key="empty-info" class="empty">Click a cover to play a song preview.</p>
+              </Transition>
+            </div>
+
+            <div class="bottom-row">
+              <button type="button" class="next-btn" :disabled="loading" @click="nextRecommendations">
+                <span>Next</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m13 6 6 6-6 6" />
+                </svg>
               </button>
             </div>
           </div>
-        </Transition>
-
-        <div class="now-playing-wrap">
-          <Transition name="info" mode="out-in">
-            <div v-if="activeTrack" :key="activeTrack.track.id" class="now-playing">
-              <div
-                class="visualizer"
-                :class="{ playing: isPlaying }"
-                :style="{ color: visualizerColor }"
-                aria-hidden="true"
-              >
-                <span v-for="bar in 5" :key="bar" class="bar" :style="{ animationDelay: `${bar * 90}ms` }"></span>
-              </div>
-              <div class="np-title" :style="{ color: titleColor }">{{ activeTrack.track.title }}</div>
-              <div class="np-line">{{ activeTrack.track.artist.name }}</div>
-              <div class="np-line">{{ activeTrack.track.album.title }}</div>
-              <p class="np-line np-note">{{ activeTrack.note }}</p>
-            </div>
-            <p v-else key="empty-info" class="empty">Click a cover to play a song preview.</p>
-          </Transition>
-        </div>
-
-        <div class="bottom-row">
-          <button type="button" class="next-btn" :disabled="loading" @click="nextRecommendations">
-            <span>Next</span>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14" />
-              <path d="m13 6 6 6-6 6" />
-            </svg>
-          </button>
         </div>
       </section>
     </Transition>
