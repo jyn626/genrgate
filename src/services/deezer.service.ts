@@ -1,11 +1,13 @@
 import {
   DeezerAlbum,
+  DeezerAlbumDetail,
   DeezerArtist,
   DeezerChartArtist,
   DeezerCollection,
   DeezerGenre,
   DeezerSearchOptions,
   DeezerTrack,
+  DeezerTrackDetail,
 } from '../types/deezer.types';
 
 export type DeezerErrorCode =
@@ -64,6 +66,14 @@ function isAlbum(value: unknown): value is DeezerAlbum {
     typeof value.title === 'string' &&
     typeof value.link === 'string'
   );
+}
+
+function isAlbumDetail(value: unknown): value is DeezerAlbumDetail {
+  return isAlbum(value) && isRecord(value.artist) && typeof value.artist.id === 'number';
+}
+
+function isTrackDetail(value: unknown): value is DeezerTrackDetail {
+  return isTrack(value) && isRecord(value.album) && typeof value.album.id === 'number';
 }
 
 function isGenre(value: unknown): value is DeezerGenre {
@@ -146,6 +156,37 @@ export class DeezerService {
     );
   }
 
+  async getAlbum(id: string | number): Promise<DeezerAlbumDetail> {
+    const albumId = this.parsePositiveId(id, 'Album id');
+    return this.request(`album/${albumId}`, (payload) => {
+      if (!isAlbumDetail(payload)) {
+        throw new DeezerServiceError('Deezer API returned an invalid album response', 'INVALID_RESPONSE', 502);
+      }
+      return payload;
+    });
+  }
+
+  async getTrack(id: string | number): Promise<DeezerTrackDetail> {
+    const trackId = this.parsePositiveId(id, 'Track id');
+    return this.request(`track/${trackId}`, (payload) => {
+      if (!isTrackDetail(payload)) {
+        throw new DeezerServiceError('Deezer API returned an invalid track response', 'INVALID_RESPONSE', 502);
+      }
+      return payload;
+    });
+  }
+
+  async getArtistRadio(
+    id: string | number,
+    options?: DeezerSearchOptions,
+  ): Promise<DeezerCollection<DeezerTrack>> {
+    const artistId = this.parseArtistId(id);
+    const params = this.buildPagingParams(options);
+    return this.request(`artist/${artistId}/radio?${params.toString()}`, (payload) =>
+      this.parseCollection(payload, isTrack, 'artist radio'),
+    );
+  }
+
   async getGenres(): Promise<DeezerCollection<DeezerGenre>> {
     return this.request('genre', (payload) => this.parseCollection(payload, isGenre, 'genre list'));
   }
@@ -215,6 +256,14 @@ export class DeezerService {
     const value = typeof id === 'string' ? ( /^\d+$/.test(id.trim()) ? Number(id.trim()) : NaN ) : id;
     if (!Number.isSafeInteger(value) || value <= 0) {
       throw new DeezerServiceError('Artist id must be a positive integer', 'INVALID_INPUT', 400);
+    }
+    return value;
+  }
+
+  private parsePositiveId(id: string | number, label: string): number {
+    const value = typeof id === 'string' ? ( /^\d+$/.test(id.trim()) ? Number(id.trim()) : NaN ) : id;
+    if (!Number.isSafeInteger(value) || value <= 0) {
+      throw new DeezerServiceError(`${label} must be a positive integer`, 'INVALID_INPUT', 400);
     }
     return value;
   }

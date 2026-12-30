@@ -1,4 +1,4 @@
-import { RequestCache } from '../discovery/request-cache';
+import { RequestCache, sharedRequestCache } from '../discovery/request-cache';
 import {
   DEFAULT_RANKING_PARAMS,
   DEFAULT_RANKING_WEIGHTS,
@@ -117,6 +117,7 @@ export type DeezerDiscoveryClient = Pick<
 export interface DiscoveryServiceOptions {
   deezer?: DeezerDiscoveryClient;
   config?: Partial<DiscoveryConfig>;
+  cache?: RequestCache;
 }
 
 export class DiscoveryService {
@@ -128,7 +129,7 @@ export class DiscoveryService {
   constructor(options: DiscoveryServiceOptions = {}) {
     this.deezer = options.deezer ?? deezerService;
     this.config = { ...DEFAULT_DISCOVERY_CONFIG, ...options.config };
-    this.cache = new RequestCache(this.config.cacheTtlMs);
+    this.cache = options.cache ?? new RequestCache(this.config.cacheTtlMs);
   }
 
   getConfig(): DiscoveryConfig {
@@ -628,4 +629,4 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-export const discoveryService = new DiscoveryService();
+export const discoveryService = new DiscoveryService({ cache: sharedRequestCache });

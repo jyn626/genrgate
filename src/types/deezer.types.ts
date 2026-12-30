@@ -89,6 +89,17 @@ export interface DeezerAlbum {
   type: 'album';
 }
 
+export interface DeezerAlbumDetail extends DeezerAlbum {
+  upc?: string;
+  share?: string;
+  label?: string;
+  nb_tracks?: number;
+  duration?: number;
+  available?: boolean;
+  contributors?: Array<{ id: number; name: string; role?: string }>;
+  artist: DeezerArtistSummary;
+}
+
 export interface DeezerTrack {
   id: number;
   readable: boolean;
@@ -108,6 +119,16 @@ export interface DeezerTrack {
   artist: DeezerArtistSummary;
   album: DeezerAlbumSummary;
   type: 'track';
+}
+
+/** Extra fields returned by /track/:id; bpm and gain are 0 when Deezer has no value. */
+export interface DeezerTrackDetail extends DeezerTrack {
+  share?: string;
+  release_date?: string;
+  bpm?: number;
+  gain?: number;
+  available_countries?: string[];
+  contributors?: Array<{ id: number; name: string; role?: string }>;
 }
 
 export interface DeezerCollection<T> {

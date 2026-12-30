@@ -36,3 +36,6 @@ export class RequestCache {
     return { hits: this.hits, misses: this.misses };
   }
 }
+
+/** Shared across discovery and taste engines to deduplicate overlapping Deezer lookups. */
+export const sharedRequestCache = new RequestCache(60_000);
