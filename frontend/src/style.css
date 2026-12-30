@@ -82,3 +82,47 @@ input:focus, select:focus, button:focus-visible {
 .details summary { cursor: pointer; color: var(--text); }
 pre { white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; font-size: 12px; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+/* Artist picker + cover grid */
+.form-card { max-width: 520px; }
+.artist-field { position: relative; }
+.selected-artist { font-size: 13px; color: var(--text); }
+.suggestions {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 5;
+  max-height: 220px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+}
+.suggestions .list-row { padding: 8px 0; font-size: 14px; }
+.section-head select { width: auto; min-width: 130px; padding: 7px 9px; }
+.cover-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 250px);
+  gap: 5px;
+  justify-content: center;
+  margin-top: 12px;
+}
+.cover-tile { display: flex; flex-direction: column; gap: 5px; width: 250px; }
+.cover-btn {
+  display: block; width: 250px; height: 250px; padding: 0;
+  border: 1px solid var(--line); border-radius: 4px; overflow: hidden;
+  background: #f2efe9;
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+.cover-btn img { width: 250px; height: 250px; object-fit: cover; }
+.cover-btn:hover { filter: brightness(0.97); }
+.cover-btn:active { transform: scale(0.97); }
+.cover-btn.playing {
+  transform: scale(0.985);
+  box-shadow: 0 0 0 2px var(--accent);
+  filter: brightness(0.94);
+}
+.title-card {
+  padding: 6px 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.fade-enter-active, .fade-leave-active { transition: opacity 180ms ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
