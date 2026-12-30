@@ -501,7 +501,10 @@ onBeforeUnmount(() => {
           <div v-for="(slot, index) in slots" :key="slot.key" class="field artist-field">
             <label :for="`artist-${slot.key}`">Favourite artist {{ index + 1 }}</label>
             <div v-if="slot.selected" class="row">
-              <span class="pill selected-artist">{{ slot.selected.name }}</span>
+              <span class="pill selected-artist">
+                <img v-if="slot.selected.picture_medium" :src="slot.selected.picture_medium" :alt="slot.selected.name" width="22" height="22" />
+                {{ slot.selected.name }}
+              </span>
               <button type="button" class="btn small" @click="clearSlot(slot)">Change</button>
               <button v-if="slots.length > 2" type="button" class="btn small" @click="removeSlot(slot.key)">Remove</button>
             </div>
@@ -518,7 +521,8 @@ onBeforeUnmount(() => {
               />
               <ul v-if="slot.opened && slot.results.length" class="list suggestions">
                 <li v-for="artist in slot.results" :key="artist.id" class="list-row">
-                  <span>{{ artist.name }}</span>
+                  <img class="suggestion-photo" :src="artist.picture_medium || artist.picture_small || artist.picture" :alt="artist.name" width="56" height="56" />
+                  <span class="suggestion-name">{{ artist.name }}</span>
                   <button type="button" class="btn small" @click="selectArtist(slot, artist)">Select</button>
                 </li>
               </ul>
