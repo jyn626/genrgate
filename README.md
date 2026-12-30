@@ -66,4 +66,5 @@ Taste profiles and feedback live in memory. They reset when the server restarts.
 
 ## Screenshots
 
-Place screenshots here.
+<img width="1666" height="3746" alt="image" src="https://github.com/user-attachments/assets/ef6979b0-6e0b-4549-ae30-112e723ea70e" />
+
