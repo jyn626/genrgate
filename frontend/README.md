@@ -1,33 +1,31 @@
-# Frontend (Vue 3 + TypeScript)
+# genrgate frontend
 
-Minimal API integration layer for the existing backend (`/api/deezer/*`, `/api/discovery/*`, `/api/taste/*`).
+Vue 3 and TypeScript app for the genrgate API.
 
-## Run
+## Run it
 
-1. Start the backend from the repo root:
-   ```bash
-   npm run dev
-   ```
-   (default: `http://localhost:3000`)
+1. Start the backend from the project root with `npm run dev`. It runs at http://localhost:3000
+2. In this folder run `npm install` and `npm run dev`.
 
-2. Start the frontend:
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
+Vite sends /api requests to http://localhost:3000 by default.
 
-Vite proxies `/api` to `http://localhost:3000` by default (see `vite.config.ts`).
+## Config
 
-## Configuration
+Set `VITE_API_BASE_URL` to use another API address. Set `VITE_API_PROXY_TARGET` to change the dev proxy target.
 
-- `VITE_API_BASE_URL` (optional): API base URL. Leave empty for same-origin / Vite proxy. Set it for a separately hosted backend (e.g. `https://api.example.com`).
-- `VITE_API_PROXY_TARGET` (optional): Vite dev proxy target for `/api`.
+## Files
 
-Copy `.env.example` to `.env` if needed.
+1. `src/api` has the typed API client.
+2. `src/types` has the response types.
+3. `src/App.vue` has the artist form, taste notes, cover grid, and song previews.
+4. `src/style.css` has the layout and styling.
 
-## Structure
+## Build
 
-- `src/types/` - TypeScript interfaces mirroring actual backend response shapes.
-- `src/api/` - typed API client (`http.ts` base + endpoint modules + `index.ts` barrel).
-- `src/App.vue` - small demo view using the API client (search, build profile, recommendations, modes, feedback).
+```bash
+npm run build
+```
+
+## Screenshots
+
+Place screenshots here.
