@@ -1,7 +1,7 @@
-{
-  "name": "niche",
+﻿{
+  "name": "niche-backend",
   "version": "1.0.0",
-  "description": "",
+  "private": true,
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -11,9 +11,6 @@
     "test": "jest",
     "test:live": "jest --runInBand --testMatch \"**/tests/**/*.live.test.ts\" --testPathIgnorePatterns /node_modules/"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
     "express": "^5.2.1"
   },

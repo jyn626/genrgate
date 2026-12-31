@@ -1,4 +1,4 @@
-# genrgate
+﻿# genrgate
 
 genrgate is a music discovery app. You pick favorite artists and it builds a taste profile from real Deezer data. It then suggests songs with previews.
 
@@ -11,45 +11,57 @@ genrgate is a music discovery app. You pick favorite artists and it builds a tas
 5. Shows four album covers. Click a cover to hear a preview. Press Next for a new set.
 6. Optionally adds verified metadata from MusicBrainz, Discogs, and ListenBrainz when you turn it on.
 
-## Run it
+## Run locally
 
 You need Node.js.
 
-Start the backend from the project root:
+Start the backend from the backend folder:
 
-```bash
+`ash
+cd backend
 npm install
 npm run dev
-```
+`
 
 The API runs at http://localhost:3000
 
 Start the frontend in a second terminal:
 
-```bash
+`ash
 cd frontend
 npm install
 npm run dev
-```
+`
 
 Open the address shown by Vite. API calls go to the backend through the dev proxy.
 
 ## Build and test
 
-In the project root:
+In the backend folder:
 
-```bash
+`ash
 npm run typecheck
 npm run build
 npm test
 npm run test:live
-```
+`
 
 In the frontend folder:
 
-```bash
+`ash
 npm run build
-```
+`
+
+## Deploy to Vercel
+
+This repo is set up as one Vercel project with two services:
+
+1. rontend serves the Vite app from rontend/.
+2. ackend serves the Express API from ackend/server.ts.
+
+The root ercel.json routes /api/* and /health to the backend and everything else to the frontend. The frontend uses same origin /api requests, so no service binding is needed.
+
+Deploy from the repo root with Vercel. If Vercel asks, keep the project root as the repository root.
 
 ## API
 
@@ -102,5 +114,3 @@ The test suite checks contrasting taste profiles such as indie roots, hyperpop, 
 
 
 <img width="2364" height="2574" alt="image" src="https://github.com/user-attachments/assets/79bb346c-4a97-4bdd-b2fa-d846b73fa49d" />
-
-
