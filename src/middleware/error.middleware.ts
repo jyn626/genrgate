@@ -1,6 +1,7 @@
 import { ErrorRequestHandler, Request, Response } from 'express';
 import { DeezerServiceError } from '../services/deezer.service';
 import { DiscoveryError } from '../services/discovery.service';
+import { ExternalServiceError } from '../services/external-http';
 import { TasteError } from '../taste/taste-error';
 
 export const notFoundHandler = (_req: Request, res: Response): void => {
@@ -10,7 +11,7 @@ export const notFoundHandler = (_req: Request, res: Response): void => {
 };
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
-  if (err instanceof DeezerServiceError || err instanceof DiscoveryError || err instanceof TasteError) {
+  if (err instanceof DeezerServiceError || err instanceof DiscoveryError || err instanceof TasteError || err instanceof ExternalServiceError) {
     res.status(err.statusCode).json({
       error: { code: err.code, message: err.message },
     });

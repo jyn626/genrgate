@@ -15,6 +15,7 @@ import {
 } from '../taste/taste-ranking';
 import { summarizeProfile } from '../taste/taste-utils';
 import { DeezerArtist, DeezerTrack } from '../types/deezer.types';
+import { ExternalCandidateSignals, ExternalStatusResult, UserHistoryRecommendations } from '../types/external.types';
 import {
   FEEDBACK_TYPES,
   FeedbackType,
@@ -28,6 +29,7 @@ import {
   TasteTrackRecommendation,
 } from '../types/taste.types';
 import { deezerService } from './deezer.service';
+import { ExternalDiscoveryService, externalDiscoveryService } from './external-discovery.service';
 
 export interface TasteServiceConfig {
   defaultMode: TasteMode;
@@ -54,6 +56,10 @@ export interface TasteServiceOptions {
   profileConfig?: Partial<typeof DEFAULT_TASTE_PROFILE_CONFIG>;
   expansionConfig?: Partial<typeof DEFAULT_TASTE_EXPANSION_CONFIG>;
   config?: Partial<TasteServiceConfig>;
+  /** Optional external provider enrichment; disabled unless requested. */
+  external?: ExternalDiscoveryService;
+  /** Default opt-in for external enrichment (EXTERNAL_TASTE_ENABLED=true). */
+  externalEnabledByDefault?: boolean;
 }
 
 function appendUnique(target: number[], values: number[]): void {
@@ -69,6 +75,8 @@ export class TasteService {
   private readonly config: TasteServiceConfig;
   private readonly builder: TasteProfileBuilder;
   private readonly expansion: TasteExpansion;
+  private readonly external: ExternalDiscoveryService | undefined;
+  private readonly externalEnabledByDefault: boolean;
 
   constructor(options: TasteServiceOptions = {}) {
     this.deezer = options.deezer ?? deezerService;
@@ -77,6 +85,8 @@ export class TasteService {
     this.config = { ...DEFAULT_TASTE_SERVICE_CONFIG, ...options.config };
     this.builder = new TasteProfileBuilder(this.deezer, this.cache, options.profileConfig);
     this.expansion = new TasteExpansion(this.deezer, this.cache, options.expansionConfig);
+    this.external = options.external;
+    this.externalEnabledByDefault = options.externalEnabledByDefault ?? process.env.EXTERNAL_TASTE_ENABLED === 'true';
   }
 
   getConfig(): {
@@ -137,9 +147,51 @@ export class TasteService {
     const modeConfig = TASTE_MODE_CONFIGS[options.mode];
     const weights = options.weights;
     const meanIndex = profileMeanPopularity(profile);
-    const scored = inputs.map((input) =>
+    const externalEnabled = Boolean(this.external) && (request.external?.enabled ?? this.externalEnabledByDefault);
+
+    let externalSignals = new Map<number, ExternalCandidateSignals>();
+    let externalUserHistory: UserHistoryRecommendations | null = null;
+    let externalMeta: (ExternalStatusResult & { enabled: boolean; notes: string[] }) | null = null;
+    let externalLimitations: string[] = [];
+    let scored = inputs.map((input) =>
       scoreTasteCandidate(input, profile as TasteProfileData, modeConfig, weights, meanIndex),
     );
+
+    if (externalEnabled && this.external) {
+      const annotation = await this.external.annotateCandidateSignals(
+        profile,
+        [...scored].sort((a, b) => b.baseScore - a.baseScore),
+        {
+          listenbrainzUser: request.external?.listenbrainzUser?.trim() || undefined,
+        },
+      );
+      externalSignals = annotation.signals;
+      externalUserHistory = annotation.userHistory;
+      externalLimitations = [...annotation.status.limitations, ...annotation.notes];
+      externalMeta = { ...annotation.status, enabled: true, notes: annotation.notes };
+      if (externalSignals.size > 0) {
+        const byId = new Map(inputs.map((input) => [input.artist.id, input]));
+        scored = scored.map((item) =>
+          scoreTasteCandidate(
+            byId.get(item.artist.id) ?? {
+              artist: item.artist,
+              genres: item.genres,
+              eraWeights: item.eraWeights,
+              attributes: item.attributes,
+              popularityIndex: item.popularityIndex,
+              connections: item.connections,
+              adjacentGenres: item.adjacentGenres,
+              sourceKinds: item.sourceKinds,
+            },
+            profile as TasteProfileData,
+            modeConfig,
+            weights,
+            meanIndex,
+            externalSignals.get(item.artist.id) ?? null,
+          ),
+        );
+      }
+    }
 
     const excluded = new Set<number>([
       ...profile.artists.map((seed) => seed.artist.id),
@@ -160,13 +212,15 @@ export class TasteService {
       profile: summarizeProfile(profile),
       artists: selected,
       tracks,
+      ...(externalEnabled ? { externalUserHistory } : {}),
       meta: {
         config: modeConfig,
         candidateCount: inputs.length,
         fallbackUsed,
-        limitations: profile.limitations,
+        limitations: [...profile.limitations, ...externalLimitations],
         feedbackApplied,
         cache: this.cache.getStats(),
+        ...(externalEnabled ? { external: externalMeta } : {}),
       },
     };
   }
@@ -304,4 +358,7 @@ export class TasteService {
   }
 }
 
-export const tasteService = new TasteService({ cache: sharedRequestCache });
+export const tasteService = new TasteService({
+  cache: sharedRequestCache,
+  external: externalDiscoveryService,
+});

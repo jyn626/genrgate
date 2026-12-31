@@ -1,5 +1,6 @@
 import { clamp01, computePopularityIndex, round } from '../discovery/ranking';
 import { DeezerArtist } from '../types/deezer.types';
+import { ExternalCandidateSignals } from '../types/external.types';
 import {
   Connection,
   GenreRef,
@@ -56,6 +57,7 @@ export const TASTE_LIMITATIONS = [
   'Deezer\'s public /genre/:id/artists returns the same global chart for every genre ID, so genre-scene discovery uses album genre_id verification via search/album; adjacent genres come only from genres actually co-occurring on the same album.',
   'Popularity metrics measure Deezer visibility and catalog size, not cultural obscurity. Zero or missing nb_fan/nb_album, regional catalog gaps, and label practices distort them; deep-cuts scores are discovery hints, not an obscurity claim.',
   'Feedback and taste profiles are held in memory only (no auth/database) and expire with the server process; coverage of radio, album details, and BPM is partial and missing signals are redistributed across available components instead of guessed.',
+  'Optional external providers (MusicBrainz, Discogs, ListenBrainz) are off by default. When enabled they contribute at most a 0.15 additive bonus from identifier-verified evidence with source attribution; sparse metadata, few releases, and community listen counts are never treated as obscurity.',
 ];
 
 export interface ScoredTasteCandidate {
@@ -70,6 +72,8 @@ export interface ScoredTasteCandidate {
   baseScore: number;
   modeAdjustment: number;
   feedbackAdjustment: number;
+  externalBonus: number;
+  external: ExternalCandidateSignals | null;
   breakdown: TasteScoreBreakdown;
   reasons: string[];
 }
@@ -152,6 +156,7 @@ export function scoreTasteCandidate(
   config: TasteModeConfig,
   weights: TasteRankingWeights,
   profileMeanIndex: number | null,
+  external: ExternalCandidateSignals | null = null,
 ): ScoredTasteCandidate {
   const discountedSources = new Set(profile.feedback.discountedSources);
   const connectionStrength = computeConnectionStrength(input.connections, discountedSources);
@@ -177,6 +182,7 @@ export function scoreTasteCandidate(
     input.sourceKinds.length > 0 && input.sourceKinds.every((kind) => kind === 'related-hop-1');
   const modeAdjustment = onlyDirectRelated ? -config.directRelatedPenalty : 0;
   const feedbackAdjustment = profile.feedback.boost.includes(input.artist.id) ? 0.05 : 0;
+  const externalBonus = clamp01(external?.rankingBonus ?? 0);
 
   return {
     artist: input.artist,
@@ -187,16 +193,18 @@ export function scoreTasteCandidate(
     connections: input.connections,
     adjacentGenres: input.adjacentGenres,
     sourceKinds: input.sourceKinds,
-    baseScore: round(clamp01(baseScore + modeAdjustment + feedbackAdjustment)),
+    baseScore: round(clamp01(baseScore + modeAdjustment + feedbackAdjustment + externalBonus)),
     modeAdjustment,
     feedbackAdjustment,
+    externalBonus,
+    external,
     breakdown: {
       tasteSimilarity,
       connectionStrength,
       obscurityFit,
       diversityPenalty: null,
     },
-    reasons: buildReasons(input, profile, connectionStrength),
+    reasons: [...buildReasons(input, profile, connectionStrength), ...(external?.reasons ?? [])],
   };
 }
 
@@ -295,7 +303,7 @@ export function selectDiverseCandidates(
         { weight: weights.obscurityFit, value: item.breakdown.obscurityFit },
         { weight: weights.diversity, value: 1 - maxSim },
       ];
-      const finalScore = round(clamp01(weightedScore(components) + item.modeAdjustment + item.feedbackAdjustment));
+      const finalScore = round(clamp01(weightedScore(components) + item.modeAdjustment + item.feedbackAdjustment + item.externalBonus));
       if (finalScore > bestScore) {
         bestScore = finalScore;
         bestIndex = i;
@@ -323,6 +331,7 @@ export function selectDiverseCandidates(
       breakdown: { ...item.breakdown, diversityPenalty: penalty },
       sourceKinds: item.sourceKinds,
       reasons: item.reasons,
+      ...(item.external ? { external: item.external } : {}),
     })),
     fallbackUsed,
   };

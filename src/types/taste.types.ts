@@ -1,4 +1,5 @@
 import { DeezerArtist, DeezerTrack, DeezerTrackDetail } from './deezer.types';
+import { ExternalCandidateSignals, ExternalStatusResult, UserHistoryRecommendations } from './external.types';
 
 export type TasteMode = 'familiar' | 'adjacent' | 'deep-cuts';
 export const TASTE_MODES: readonly TasteMode[] = ['familiar', 'adjacent', 'deep-cuts'];
@@ -28,6 +29,13 @@ export interface GenreRef {
   name: string;
 }
 
+export interface TasteExternalOptions {
+  /** Opt in to optional external provider signals (off by default). */
+  enabled?: boolean;
+  /** Optional ListenBrainz username; user-history CF is returned separately, never merged into taste scores. */
+  listenbrainzUser?: string;
+}
+
 export interface TasteRequest {
   /** Reuse a previously built in-memory profile instead of sending inputs again. */
   profileId?: string;
@@ -39,6 +47,7 @@ export interface TasteRequest {
   limit?: number;
   includeTracks?: boolean;
   weights?: Partial<TasteRankingWeights>;
+  external?: TasteExternalOptions;
 }
 
 export interface TasteRankingWeights {
@@ -176,6 +185,8 @@ export interface TasteCandidate {
   /** Real discovery sources that surfaced this artist. */
   sourceKinds: string[];
   reasons: string[];
+  /** Optional identifier-verified external signals and attribution, when external enrichment is enabled. */
+  external?: ExternalCandidateSignals | null;
 }
 
 export interface TasteTrackRecommendation {
@@ -189,6 +200,8 @@ export interface TasteRecommendationResult {
   profile: TasteProfileSummary;
   artists: TasteCandidate[];
   tracks: TasteTrackRecommendation[];
+  /** Separate ListenBrainz user-history CF result, when requested; never merged with taste scoring. */
+  externalUserHistory?: UserHistoryRecommendations | null;
   meta: {
     config: TasteModeConfig;
     candidateCount: number;
@@ -196,5 +209,6 @@ export interface TasteRecommendationResult {
     limitations: string[];
     feedbackApplied: FeedbackType[];
     cache: { hits: number; misses: number };
+    external?: (ExternalStatusResult & { enabled: boolean; notes: string[] }) | null;
   };
 }

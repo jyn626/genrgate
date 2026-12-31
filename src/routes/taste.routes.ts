@@ -79,6 +79,12 @@ export function createTasteRoutes(service: TasteService = tasteService): Router 
       mode: q.mode as TasteMode | undefined,
       limit: parseLimit(q.limit),
       includeTracks: parseBoolean(q.includeTracks),
+      external: q.external !== undefined || q.listenbrainzUser !== undefined
+        ? {
+            enabled: q.external === undefined ? undefined : parseBoolean(q.external),
+            listenbrainzUser: typeof q.listenbrainzUser === 'string' ? q.listenbrainzUser : undefined,
+          }
+        : undefined,
     };
     res.json(await service.recommend(request));
   }));
